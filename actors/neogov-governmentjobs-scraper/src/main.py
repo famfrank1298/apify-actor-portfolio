@@ -151,25 +151,25 @@ async def _scrape_agency(
                 f"[{agency_slug}] Found {len(collected_links)} job URLs. Fetching details..."
             )
 
-            async def _fetch_and_parse(item: dict[str, str]) -> dict[str, Any] | None:
+            async def _fetch_and_parse(item: dict[str, str]) -> dict[str, Any]:
                 async with semaphore:
+                    await asyncio.sleep(0.2)
                     try:
-                        detail_html = await _render_page_playwright(
-                            context,
-                            item["url"],
-                            wait_selector="script[type='application/ld+json']",
-                        )
-                        return parse_job_detail(
-                            detail_html,
-                            agency_slug=agency_slug,
-                            job_id=item["jobId"],
-                            url=item["url"],
-                            fallback_title=item.get("previewTitle", ""),
-                            include_full_description=include_full_description,
-                        )
+                        detail_html = await _fetch_text(client, item["url"], retries=2)
                     except Exception as exc:
-                        Actor.log.warning(f"[{agency_slug}] Skipping job {item['jobId']}: {exc}")
-                        return None
+                        Actor.log.warning(
+                            f"[{agency_slug}] Detail HTTP fetch failed for {item['jobId']} ({exc}); "
+                            "using listing metadata."
+                        )
+                        detail_html = ""
+                    return parse_job_detail(
+                        detail_html,
+                        agency_slug=agency_slug,
+                        job_id=item["jobId"],
+                        url=item["url"],
+                        fallback_title=item.get("previewTitle", ""),
+                        include_full_description=include_full_description,
+                    )
 
             parsed_records = await asyncio.gather(
                 *[_fetch_and_parse(item) for item in collected_links]

@@ -120,6 +120,17 @@ class TestNeogovParser(unittest.TestCase):
         self.assertEqual(record["salaryDisplay"], "$115,000 - $145,000 / year")
         self.assertIn("Python & SQL", record["description"])
 
+    def test_generic_h1_uses_fallback_or_slug(self) -> None:
+        generic_html = "<html><body><h1>Job Opportunities</h1></body></html>"
+        record = parse_job_detail(
+            generic_html,
+            agency_slug="kingcounty",
+            job_id="4855260",
+            url="https://www.governmentjobs.com/careers/kingcounty/jobs/4855260/entry-level-deputy-sheriff",
+            fallback_title="",
+        )
+        self.assertEqual(record["title"], "Entry Level Deputy Sheriff")
+
 
 if __name__ == "__main__":
     unittest.main()

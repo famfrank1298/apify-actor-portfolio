@@ -302,6 +302,18 @@ def _format_salary(base_salary: Any) -> dict[str, Any]:
     }
 
 
+_GENERIC_HEADINGS = {"job opportunities", "careers", "career opportunities", "home", "search jobs"}
+
+
+def _title_from_url_slug(url: str) -> str:
+    """Derive a clean readable title from a GovernmentJobs URL slug as a last resort."""
+    path_parts = [p for p in urlparse(url).path.split("/") if p]
+    if len(path_parts) >= 5 and path_parts[2].lower() == "jobs":
+        slug = path_parts[4]
+        return " ".join(word.capitalize() for word in slug.split("-") if word)
+    return ""
+
+
 def parse_job_detail(
     detail_html: str,
     *,
@@ -318,7 +330,11 @@ def parse_job_detail(
 
     title = str(jsonld.get("title") or "").strip()
     if not title:
-        title = parser.h1_texts[0] if parser.h1_texts else fallback_title
+        specific_h1 = next(
+            (h for h in parser.h1_texts if h.strip().lower() not in _GENERIC_HEADINGS),
+            "",
+        )
+        title = specific_h1 or fallback_title.strip() or _title_from_url_slug(url)
 
     org = jsonld.get("hiringOrganization")
     agency_name = ""
