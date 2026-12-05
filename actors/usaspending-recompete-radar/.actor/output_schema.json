@@ -1,0 +1,18 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema for USASpending Recompete Radar",
+    "description": "Structured dataset endpoints for expiring U.S. federal contract recompetes.",
+    "type": "object",
+    "properties": {
+        "overview": {
+            "type": "string",
+            "title": "Expiring Recompetes Overview",
+            "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+        },
+        "items": {
+            "type": "string",
+            "title": "All Recompete Records (JSON)",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}

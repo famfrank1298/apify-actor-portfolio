@@ -1,0 +1,18 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema for NEOGOV / GovernmentJobs Scraper",
+    "description": "Structured dataset endpoints for extracted public-agency job postings.",
+    "type": "object",
+    "properties": {
+        "overview": {
+            "type": "string",
+            "title": "Public Agency Jobs Overview",
+            "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+        },
+        "items": {
+            "type": "string",
+            "title": "All Extracted Jobs (JSON)",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}

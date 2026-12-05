@@ -1,0 +1,18 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Output schema for Vendor Statuspage Monitor",
+    "description": "Structured dataset endpoints and Standby MCP URL for live vendor operational status.",
+    "type": "object",
+    "properties": {
+        "overview": {
+            "type": "string",
+            "title": "Vendor Operational Status Overview",
+            "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+        },
+        "items": {
+            "type": "string",
+            "title": "All Vendor Status Records (JSON)",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}
