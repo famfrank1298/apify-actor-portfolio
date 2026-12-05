@@ -10,7 +10,11 @@ from typing import Any
 from urllib.parse import urlencode, urljoin, urlparse
 
 BASE_ORIGIN = "https://www.governmentjobs.com"
-_JOB_PATH_RE = re.compile(r"^/careers/([^/]+)/jobs/(\d+)(?:/([^/?#]+))?", re.IGNORECASE)
+_JOB_PATH_RE = re.compile(r"^/careers/([^/]+)/jobs/([a-zA-Z0-9_-]+)(?:/([^/?#]+))?", re.IGNORECASE)
+_RAW_JOB_PATH_RE = re.compile(
+    r'(?:https?://(?:www\.)?governmentjobs\.com)?(/careers/([^/\'"?#\s]+)/jobs/([a-zA-Z0-9_-]+)(?:/[^\'"?#\s<>]*)?)',
+    re.IGNORECASE,
+)
 _JSONLD_SCRIPT_RE = re.compile(
     r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
     re.IGNORECASE | re.DOTALL,
@@ -146,7 +150,19 @@ def extract_job_links_and_next_page(
             if target_next in href or f"page={current_page + 1}" in parsed.query:
                 has_next_page = True
 
-    # Fallback: extract data-job-id attributes if links use JS handlers instead of direct hrefs
+    # Fallback 1: scan raw HTML/JSON/data-attributes for /careers/<agency>/jobs/<id> paths
+    for full_path, matched_agency, job_id in _RAW_JOB_PATH_RE.findall(listing_html):
+        if matched_agency.lower() == agency_slug.lower() and job_id not in seen_ids:
+            seen_ids.add(job_id)
+            jobs.append(
+                {
+                    "jobId": job_id,
+                    "url": f"{BASE_ORIGIN}{full_path}",
+                    "previewTitle": "",
+                }
+            )
+
+    # Fallback 2: extract data-job-id attributes if links use JS handlers instead of direct hrefs
     for job_id in re.findall(r'data-job-id=["\'](\d+)["\']', listing_html, re.IGNORECASE):
         if job_id not in seen_ids:
             seen_ids.add(job_id)

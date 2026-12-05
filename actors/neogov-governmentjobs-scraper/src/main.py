@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any
 
 import httpx
@@ -74,10 +75,10 @@ async def _scrape_agency(
             current_page=page,
         )
         if not page_jobs:
-            snippet = " ".join(listing_html[:350].split())
+            sample_job_refs = re.findall(r'[^"\'\s<>]*jobs/[^"\'\s<>]{1,60}', listing_html, re.IGNORECASE)[:8]
             Actor.log.info(
                 f"[{agency_slug}] 0 jobs matched on page {page} "
-                f"(html_len={len(listing_html)}, snippet={snippet!r})"
+                f"(html_len={len(listing_html)}, job_refs={sample_job_refs!r})"
             )
             break
 
