@@ -8,7 +8,6 @@ from urllib.parse import urlparse
 PRESET_VENDORS: dict[str, str] = {
     "openai": "https://status.openai.com",
     "anthropic": "https://status.anthropic.com",
-    "stripe": "https://status.stripe.com",
     "github": "https://www.githubstatus.com",
     "cloudflare": "https://www.cloudflarestatus.com",
     "vercel": "https://www.vercel-status.com",

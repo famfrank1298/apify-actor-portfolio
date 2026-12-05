@@ -55,14 +55,14 @@ SAMPLE_INSTATUS_JSON = {
 class TestVendorStatuspage(unittest.TestCase):
     def test_resolve_vendor_targets(self) -> None:
         targets = resolve_vendor_targets(
-            vendors=["openai", "OpenAI", "stripe"],
+            vendors=["openai", "OpenAI", "github"],
             custom_urls=["https://status.example.com/some/path"],
         )
         self.assertEqual(
             targets,
             [
                 ("openai", "https://status.openai.com"),
-                ("stripe", "https://status.stripe.com"),
+                ("github", "https://www.githubstatus.com"),
                 ("status.example.com", "https://status.example.com"),
             ],
         )

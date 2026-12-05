@@ -11,16 +11,16 @@
             "default": [
                 "openai",
                 "anthropic",
-                "stripe",
                 "github",
                 "cloudflare",
-                "vercel"
+                "vercel",
+                "apify"
             ],
             "prefill": [
                 "openai",
                 "anthropic",
-                "stripe",
-                "github"
+                "github",
+                "cloudflare"
             ]
         },
         "customStatusUrls": {

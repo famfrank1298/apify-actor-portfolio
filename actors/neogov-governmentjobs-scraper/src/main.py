@@ -74,6 +74,11 @@ async def _scrape_agency(
             current_page=page,
         )
         if not page_jobs:
+            snippet = " ".join(listing_html[:350].split())
+            Actor.log.info(
+                f"[{agency_slug}] 0 jobs matched on page {page} "
+                f"(html_len={len(listing_html)}, snippet={snippet!r})"
+            )
             break
 
         for job in page_jobs:

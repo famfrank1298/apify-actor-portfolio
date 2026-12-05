@@ -146,6 +146,18 @@ def extract_job_links_and_next_page(
             if target_next in href or f"page={current_page + 1}" in parsed.query:
                 has_next_page = True
 
+    # Fallback: extract data-job-id attributes if links use JS handlers instead of direct hrefs
+    for job_id in re.findall(r'data-job-id=["\'](\d+)["\']', listing_html, re.IGNORECASE):
+        if job_id not in seen_ids:
+            seen_ids.add(job_id)
+            jobs.append(
+                {
+                    "jobId": job_id,
+                    "url": f"{BASE_ORIGIN}/careers/{agency_slug}/jobs/{job_id}",
+                    "previewTitle": "",
+                }
+            )
+
     return jobs, has_next_page
 
 
