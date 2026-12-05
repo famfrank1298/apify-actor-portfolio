@@ -43,42 +43,41 @@ async def _fetch_text(client: httpx.AsyncClient, url: str, retries: int = 3) -> 
     raise RuntimeError(f"Failed to fetch {url}: {last_exc}")
 
 
-async def _fetch_listing_html(
-    client: httpx.AsyncClient,
+def _playwright_launch_kwargs(proxy_url: str | None) -> dict[str, Any]:
+    """Build Chromium launch options with optional Apify Proxy credentials."""
+    launch_kwargs: dict[str, Any] = {"headless": True}
+    if proxy_url:
+        parsed = urlparse(proxy_url)
+        server = f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"
+        proxy_cfg: dict[str, str] = {"server": server}
+        if parsed.username:
+            proxy_cfg["username"] = parsed.username
+        if parsed.password:
+            proxy_cfg["password"] = parsed.password
+        launch_kwargs["proxy"] = proxy_cfg
+    return launch_kwargs
+
+
+async def _render_page_playwright(
+    context: Any,
     url: str,
-    proxy_url: str | None = None,
+    *,
+    wait_selector: str | None = None,
 ) -> str:
-    """Render a NEOGOV search listing page with Playwright so JS-loaded job links appear."""
+    """Render a page using an existing Playwright browser context."""
+    page = await context.new_page()
     try:
-        from playwright.async_api import async_playwright
-
-        launch_kwargs: dict[str, Any] = {"headless": True}
-        if proxy_url:
-            parsed = urlparse(proxy_url)
-            server = f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"
-            proxy_cfg: dict[str, str] = {"server": server}
-            if parsed.username:
-                proxy_cfg["username"] = parsed.username
-            if parsed.password:
-                proxy_cfg["password"] = parsed.password
-            launch_kwargs["proxy"] = proxy_cfg
-
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(**launch_kwargs)
+        await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+        if wait_selector:
             try:
-                context = await browser.new_context(user_agent=DEFAULT_HEADERS["User-Agent"])
-                page = await context.new_page()
-                await page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                try:
-                    await page.wait_for_selector("a[href*='/jobs/']", timeout=10000)
-                except Exception:
-                    await page.wait_for_timeout(2000)
-                return await page.content()
-            finally:
-                await browser.close()
-    except Exception as exc:
-        Actor.log.warning(f"Playwright listing render failed ({exc}); falling back to HTTP fetch.")
-        return await _fetch_text(client, url)
+                await page.wait_for_selector(wait_selector, timeout=8000, state="attached")
+            except Exception:
+                await page.wait_for_timeout(1500)
+        else:
+            await page.wait_for_timeout(1500)
+        return await page.content()
+    finally:
+        await page.close()
 
 
 async def _scrape_agency(
@@ -97,63 +96,88 @@ async def _scrape_agency(
     agency_slug = normalize_agency_slug(agency_raw)
     collected_links: list[dict[str, str]] = []
     seen_ids: set[str] = set()
-    page = 1
+    page_num = 1
 
-    while len(collected_links) < max_jobs:
-        search_url = build_search_url(
-            agency_slug,
-            keyword=keyword,
-            job_type=job_type,
-            sort=sort,
-            page=page,
-        )
-        Actor.log.info(f"[{agency_slug}] Fetching search page {page}: {search_url}")
-        listing_html = await _fetch_listing_html(client, search_url, proxy_url=proxy_url)
-        page_jobs, has_next = extract_job_links_and_next_page(
-            listing_html,
-            agency_slug,
-            current_page=page,
-        )
-        if not page_jobs:
-            sample_job_refs = re.findall(r'[^"\'\s<>]*jobs/[^"\'\s<>]{1,60}', listing_html, re.IGNORECASE)[:8]
-            Actor.log.info(
-                f"[{agency_slug}] 0 jobs matched on page {page} "
-                f"(html_len={len(listing_html)}, job_refs={sample_job_refs!r})"
-            )
-            break
+    from playwright.async_api import async_playwright
 
-        for job in page_jobs:
-            if job["jobId"] not in seen_ids:
-                seen_ids.add(job["jobId"])
-                collected_links.append(job)
-                if len(collected_links) >= max_jobs:
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(**_playwright_launch_kwargs(proxy_url))
+        context = await browser.new_context(user_agent=DEFAULT_HEADERS["User-Agent"])
+        try:
+            while len(collected_links) < max_jobs:
+                search_url = build_search_url(
+                    agency_slug,
+                    keyword=keyword,
+                    job_type=job_type,
+                    sort=sort,
+                    page=page_num,
+                )
+                Actor.log.info(f"[{agency_slug}] Fetching search page {page_num}: {search_url}")
+                listing_html = await _render_page_playwright(
+                    context,
+                    search_url,
+                    wait_selector="a[href*='/jobs/']",
+                )
+                page_jobs, has_next = extract_job_links_and_next_page(
+                    listing_html,
+                    agency_slug,
+                    current_page=page_num,
+                )
+                if not page_jobs:
+                    sample_job_refs = re.findall(
+                        r'[^"\'\s<>]*jobs/[^"\'\s<>]{1,60}',
+                        listing_html,
+                        re.IGNORECASE,
+                    )[:8]
+                    Actor.log.info(
+                        f"[{agency_slug}] 0 jobs matched on page {page_num} "
+                        f"(html_len={len(listing_html)}, job_refs={sample_job_refs!r})"
+                    )
                     break
 
-        if not has_next or len(collected_links) >= max_jobs:
-            break
-        page += 1
-        await asyncio.sleep(0.5)
+                for job in page_jobs:
+                    if job["jobId"] not in seen_ids:
+                        seen_ids.add(job["jobId"])
+                        collected_links.append(job)
+                        if len(collected_links) >= max_jobs:
+                            break
 
-    Actor.log.info(f"[{agency_slug}] Found {len(collected_links)} job URLs. Fetching details...")
+                if not has_next or len(collected_links) >= max_jobs:
+                    break
+                page_num += 1
+                await asyncio.sleep(0.5)
 
-    async def _fetch_and_parse(item: dict[str, str]) -> dict[str, Any] | None:
-        async with semaphore:
-            await asyncio.sleep(0.25)
-            try:
-                detail_html = await _fetch_text(client, item["url"])
-                return parse_job_detail(
-                    detail_html,
-                    agency_slug=agency_slug,
-                    job_id=item["jobId"],
-                    url=item["url"],
-                    fallback_title=item.get("previewTitle", ""),
-                    include_full_description=include_full_description,
-                )
-            except Exception as exc:
-                Actor.log.warning(f"[{agency_slug}] Skipping job {item['jobId']}: {exc}")
-                return None
+            Actor.log.info(
+                f"[{agency_slug}] Found {len(collected_links)} job URLs. Fetching details..."
+            )
 
-    parsed_records = await asyncio.gather(*[_fetch_and_parse(item) for item in collected_links])
+            async def _fetch_and_parse(item: dict[str, str]) -> dict[str, Any] | None:
+                async with semaphore:
+                    try:
+                        detail_html = await _render_page_playwright(
+                            context,
+                            item["url"],
+                            wait_selector="script[type='application/ld+json']",
+                        )
+                        return parse_job_detail(
+                            detail_html,
+                            agency_slug=agency_slug,
+                            job_id=item["jobId"],
+                            url=item["url"],
+                            fallback_title=item.get("previewTitle", ""),
+                            include_full_description=include_full_description,
+                        )
+                    except Exception as exc:
+                        Actor.log.warning(f"[{agency_slug}] Skipping job {item['jobId']}: {exc}")
+                        return None
+
+            parsed_records = await asyncio.gather(
+                *[_fetch_and_parse(item) for item in collected_links]
+            )
+        finally:
+            await context.close()
+            await browser.close()
+
     for record in parsed_records:
         if record is None:
             continue
