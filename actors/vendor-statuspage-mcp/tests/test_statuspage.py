@@ -9,6 +9,7 @@ import unittest
 from src.mcp_router import handle_mcp_request
 from src.statuspage import (
     build_summary_endpoints,
+    parse_html_status_fallback,
     parse_status_summary,
     resolve_vendor_targets,
 )
@@ -97,6 +98,16 @@ class TestVendorStatuspage(unittest.TestCase):
         self.assertTrue(inst["isHealthy"])
         self.assertEqual(inst["providerFormat"], "instatus")
         self.assertEqual(inst["indicator"], "none")
+
+        html_fb = parse_html_status_fallback(
+            "<html><body><h1>Stripe Status</h1><p>All systems operational</p></body></html>",
+            vendor="stripe",
+            base_url="https://status.stripe.com",
+        )
+        self.assertIsNotNone(html_fb)
+        assert html_fb is not None
+        self.assertTrue(html_fb["isHealthy"])
+        self.assertEqual(html_fb["providerFormat"], "html_fallback")
 
     def test_mcp_router(self) -> None:
         async def _fake_check(vendors, custom_urls, only_degraded, include_components):

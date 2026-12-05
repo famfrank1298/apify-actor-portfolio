@@ -17,7 +17,10 @@ from src.parser import (
 )
 
 DEFAULT_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; ApifyGovJobsBot/1.0; +https://apify.com)",
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
@@ -130,8 +133,20 @@ async def main() -> None:
         max_jobs = int(actor_input.get("maxJobsPerAgency") or 25)
         include_full_description = bool(actor_input.get("includeFullDescription", True))
 
+        proxy_url: str | None = None
+        proxy_input = actor_input.get("proxyConfiguration")
+        if proxy_input is None:
+            proxy_input = {"useApifyProxy": True}
+        try:
+            proxy_config = await Actor.create_proxy_configuration(actor_proxy_input=proxy_input)
+            if proxy_config:
+                proxy_url = await proxy_config.new_url()
+                Actor.log.info("Using Apify Proxy for GovernmentJobs requests.")
+        except Exception as exc:
+            Actor.log.warning(f"Proxy setup skipped; continuing direct: {exc}")
+
         semaphore = asyncio.Semaphore(4)
-        async with httpx.AsyncClient(headers=DEFAULT_HEADERS) as client:
+        async with httpx.AsyncClient(headers=DEFAULT_HEADERS, proxy=proxy_url) as client:
             for agency_raw in agencies:
                 try:
                     should_continue = await _scrape_agency(

@@ -14,6 +14,7 @@ from src.billing import charge_event
 from src.mcp_router import handle_mcp_request
 from src.statuspage import (
     build_summary_endpoints,
+    parse_html_status_fallback,
     parse_status_summary,
     resolve_vendor_targets,
 )
@@ -46,6 +47,20 @@ async def fetch_single_vendor(
                 )
         except Exception as exc:
             last_error = str(exc)
+
+    # HTML fallback for custom status apps without JSON summary endpoints (e.g. status.stripe.com)
+    try:
+        html_resp = await client.get(base_url, follow_redirects=True, timeout=15.0)
+        if html_resp.status_code == 200:
+            fallback = parse_html_status_fallback(
+                html_resp.text,
+                vendor=vendor,
+                base_url=base_url,
+            )
+            if fallback is not None:
+                return fallback
+    except Exception as exc:
+        last_error = str(exc)
 
     return {
         "vendor": vendor,

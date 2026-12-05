@@ -199,6 +199,44 @@ def _normalize_instatus(
     }
 
 
+def parse_html_status_fallback(
+    html_text: str,
+    *,
+    vendor: str,
+    base_url: str,
+) -> dict[str, Any] | None:
+    """Fallback HTML status parser for custom status pages without JSON endpoints (e.g. Stripe)."""
+    lowered = html_text.lower()
+    if "all systems operational" in lowered or "all services operational" in lowered:
+        indicator, desc, healthy = "none", "All Systems Operational", True
+    elif "major outage" in lowered or "major system outage" in lowered:
+        indicator, desc, healthy = "major", "Major System Outage", False
+    elif "partial outage" in lowered or "partial system outage" in lowered:
+        indicator, desc, healthy = "minor", "Partial System Outage", False
+    elif "degraded" in lowered:
+        indicator, desc, healthy = "minor", "Degraded Performance", False
+    elif "maintenance" in lowered:
+        indicator, desc, healthy = "maintenance", "Under Maintenance", False
+    else:
+        return None
+
+    return {
+        "vendor": vendor,
+        "providerFormat": "html_fallback",
+        "pageName": vendor,
+        "statusPageUrl": base_url,
+        "indicator": indicator,
+        "statusDescription": desc,
+        "isHealthy": healthy,
+        "activeIncidentCount": 0 if healthy else 1,
+        "degradedComponentCount": 0,
+        "activeIncidents": [],
+        "degradedComponents": [],
+        "scheduledMaintenances": [],
+        "updatedAt": "",
+    }
+
+
 def parse_status_summary(
     payload: dict[str, Any],
     *,

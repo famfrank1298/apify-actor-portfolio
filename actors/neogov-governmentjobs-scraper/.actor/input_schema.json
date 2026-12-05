@@ -53,6 +53,15 @@
             "type": "boolean",
             "description": "Include full plain-text job description alongside the concise summary.",
             "default": true
+        },
+        "proxyConfiguration": {
+            "title": "Proxy Configuration",
+            "type": "object",
+            "description": "Apify Proxy settings (recommended on Apify Cloud if a portal rate-limits datacenter IPs).",
+            "editor": "proxy",
+            "default": {
+                "useApifyProxy": true
+            }
         }
     },
     "required": [
