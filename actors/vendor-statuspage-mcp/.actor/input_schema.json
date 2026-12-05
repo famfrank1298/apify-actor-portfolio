@@ -1,0 +1,46 @@
+{
+    "title": "SaaS & AI Vendor Statuspage Monitor Input",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "vendors": {
+            "title": "Preset Vendors",
+            "type": "array",
+            "description": "Built-in vendor keys to check (e.g. openai, anthropic, stripe, github, cloudflare, vercel, apify, supabase).",
+            "editor": "stringList",
+            "default": [
+                "openai",
+                "anthropic",
+                "stripe",
+                "github",
+                "cloudflare",
+                "vercel"
+            ],
+            "prefill": [
+                "openai",
+                "anthropic",
+                "stripe",
+                "github"
+            ]
+        },
+        "customStatusUrls": {
+            "title": "Custom Statuspage URLs",
+            "type": "array",
+            "description": "Optional list of custom Statuspage.io or Instatus base URLs (e.g. https://status.linear.app).",
+            "editor": "stringList",
+            "default": []
+        },
+        "onlyDegradedOrActive": {
+            "title": "Only Return Degraded / Active Incidents",
+            "type": "boolean",
+            "description": "If true, filter batch output to vendors currently experiencing degraded performance, outages, or unresolved incidents.",
+            "default": false
+        },
+        "includeComponents": {
+            "title": "Include All Sub-Components",
+            "type": "boolean",
+            "description": "Include full list of sub-components even when operational (otherwise only degraded components are listed).",
+            "default": false
+        }
+    }
+}

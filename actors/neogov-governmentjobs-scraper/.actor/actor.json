@@ -1,0 +1,15 @@
+{
+    "actorSpecification": 1,
+    "name": "neogov-governmentjobs-scraper",
+    "title": "NEOGOV / GovernmentJobs Public Agency Jobs Scraper",
+    "description": "Extract open public-sector jobs, salary ranges, locations, departments, and closing dates from any NEOGOV / GovernmentJobs.com career portal into clean JSON.",
+    "version": "1.0",
+    "meta": {
+        "templateId": "python-start"
+    },
+    "dockerfile": "../Dockerfile",
+    "input": "./input_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
+}

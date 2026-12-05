@@ -1,0 +1,36 @@
+{
+    "actorSpecification": 1,
+    "fields": {},
+    "views": {
+        "overview": {
+            "title": "Public Agency Jobs",
+            "transformation": {
+                "fields": [
+                    "jobId",
+                    "title",
+                    "agencyName",
+                    "salaryDisplay",
+                    "location",
+                    "employmentType",
+                    "datePosted",
+                    "validThrough",
+                    "url"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "jobId": { "label": "Job ID", "format": "text" },
+                    "title": { "label": "Title", "format": "text" },
+                    "agencyName": { "label": "Agency", "format": "text" },
+                    "salaryDisplay": { "label": "Salary", "format": "text" },
+                    "location": { "label": "Location", "format": "text" },
+                    "employmentType": { "label": "Type", "format": "text" },
+                    "datePosted": { "label": "Posted", "format": "date" },
+                    "validThrough": { "label": "Closes", "format": "date" },
+                    "url": { "label": "URL", "format": "link" }
+                }
+            }
+        }
+    }
+}

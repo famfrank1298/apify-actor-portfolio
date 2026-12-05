@@ -1,0 +1,36 @@
+{
+    "actorSpecification": 1,
+    "fields": {},
+    "views": {
+        "overview": {
+            "title": "Expiring Federal Contracts (Recompetes)",
+            "transformation": {
+                "fields": [
+                    "awardId",
+                    "incumbentVendor",
+                    "awardAmount",
+                    "awardingAgency",
+                    "naicsCode",
+                    "endDate",
+                    "daysUntilExpiration",
+                    "recompeteWindow",
+                    "awardUrl"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "awardId": { "label": "Award ID", "format": "text" },
+                    "incumbentVendor": { "label": "Incumbent", "format": "text" },
+                    "awardAmount": { "label": "Value ($)", "format": "number" },
+                    "awardingAgency": { "label": "Agency", "format": "text" },
+                    "naicsCode": { "label": "NAICS", "format": "text" },
+                    "endDate": { "label": "End Date", "format": "date" },
+                    "daysUntilExpiration": { "label": "Days Left", "format": "number" },
+                    "recompeteWindow": { "label": "Window", "format": "text" },
+                    "awardUrl": { "label": "USASpending Link", "format": "link" }
+                }
+            }
+        }
+    }
+}

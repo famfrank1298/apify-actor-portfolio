@@ -1,0 +1,61 @@
+{
+    "title": "NEOGOV / GovernmentJobs Scraper Input",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "agencies": {
+            "title": "Agency Career Slugs or URLs",
+            "type": "array",
+            "description": "One or more NEOGOV agency slugs (e.g. 'kingcounty') or full career portal URLs (e.g. 'https://www.governmentjobs.com/careers/kingcounty').",
+            "editor": "stringList",
+            "default": [
+                "kingcounty"
+            ],
+            "prefill": [
+                "kingcounty"
+            ]
+        },
+        "keyword": {
+            "title": "Keyword Filter",
+            "type": "string",
+            "description": "Optional search keyword passed to each agency portal (e.g. 'engineer', 'analyst'). Leave empty for all open roles.",
+            "editor": "textfield",
+            "default": ""
+        },
+        "jobType": {
+            "title": "Job Type",
+            "type": "string",
+            "description": "Optional employment type filter (e.g. 'Full-Time', 'Part-Time'). Leave empty for all.",
+            "editor": "textfield",
+            "default": ""
+        },
+        "sort": {
+            "title": "Sort Order",
+            "type": "string",
+            "description": "Portal sort parameter.",
+            "editor": "select",
+            "enum": [
+                "postingDate",
+                "jobTitle"
+            ],
+            "default": "postingDate"
+        },
+        "maxJobsPerAgency": {
+            "title": "Max Jobs Per Agency",
+            "type": "integer",
+            "description": "Maximum number of job postings to extract per agency portal.",
+            "default": 25,
+            "minimum": 1,
+            "maximum": 1000
+        },
+        "includeFullDescription": {
+            "title": "Include Full Description Text",
+            "type": "boolean",
+            "description": "Include full plain-text job description alongside the concise summary.",
+            "default": true
+        }
+    },
+    "required": [
+        "agencies"
+    ]
+}

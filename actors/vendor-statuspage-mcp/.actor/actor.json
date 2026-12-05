@@ -1,0 +1,16 @@
+{
+    "actorSpecification": 1,
+    "name": "vendor-statuspage-mcp",
+    "title": "SaaS & AI Vendor Statuspage Monitor (Batch + MCP Standby)",
+    "description": "Check real-time outages, degraded components, and active incidents across OpenAI, Anthropic, Stripe, GitHub, Cloudflare, Vercel, and any Statuspage/Instatus URL via scheduled batch runs or Standby MCP.",
+    "version": "1.0",
+    "usesStandbyMode": true,
+    "meta": {
+        "templateId": "python-start"
+    },
+    "dockerfile": "../Dockerfile",
+    "input": "./input_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
+}

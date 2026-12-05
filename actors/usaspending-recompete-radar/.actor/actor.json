@@ -1,0 +1,15 @@
+{
+    "actorSpecification": 1,
+    "name": "usaspending-recompete-radar",
+    "title": "USASpending Federal Contract Recompete & Expiring Awards Radar",
+    "description": "Find upcoming U.S. federal contract recompetes by filtering active USAspending.gov awards expiring within your target window, complete with incumbent vendor, NAICS, agency, and contract value.",
+    "version": "1.0",
+    "meta": {
+        "templateId": "python-start"
+    },
+    "dockerfile": "../Dockerfile",
+    "input": "./input_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    }
+}

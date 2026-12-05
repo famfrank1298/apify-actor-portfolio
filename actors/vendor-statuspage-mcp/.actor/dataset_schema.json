@@ -1,0 +1,32 @@
+{
+    "actorSpecification": 1,
+    "fields": {},
+    "views": {
+        "overview": {
+            "title": "Vendor Operational Status",
+            "transformation": {
+                "fields": [
+                    "vendor",
+                    "indicator",
+                    "statusDescription",
+                    "activeIncidentCount",
+                    "degradedComponentCount",
+                    "updatedAt",
+                    "statusPageUrl"
+                ]
+            },
+            "display": {
+                "component": "table",
+                "properties": {
+                    "vendor": { "label": "Vendor", "format": "text" },
+                    "indicator": { "label": "Health", "format": "text" },
+                    "statusDescription": { "label": "Summary", "format": "text" },
+                    "activeIncidentCount": { "label": "Incidents", "format": "number" },
+                    "degradedComponentCount": { "label": "Degraded", "format": "number" },
+                    "updatedAt": { "label": "Updated", "format": "date" },
+                    "statusPageUrl": { "label": "Status Page", "format": "link" }
+                }
+            }
+        }
+    }
+}
