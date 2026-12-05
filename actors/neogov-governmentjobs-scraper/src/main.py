@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import re
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 from apify import Actor
@@ -42,11 +43,50 @@ async def _fetch_text(client: httpx.AsyncClient, url: str, retries: int = 3) -> 
     raise RuntimeError(f"Failed to fetch {url}: {last_exc}")
 
 
+async def _fetch_listing_html(
+    client: httpx.AsyncClient,
+    url: str,
+    proxy_url: str | None = None,
+) -> str:
+    """Render a NEOGOV search listing page with Playwright so JS-loaded job links appear."""
+    try:
+        from playwright.async_api import async_playwright
+
+        launch_kwargs: dict[str, Any] = {"headless": True}
+        if proxy_url:
+            parsed = urlparse(proxy_url)
+            server = f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"
+            proxy_cfg: dict[str, str] = {"server": server}
+            if parsed.username:
+                proxy_cfg["username"] = parsed.username
+            if parsed.password:
+                proxy_cfg["password"] = parsed.password
+            launch_kwargs["proxy"] = proxy_cfg
+
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(**launch_kwargs)
+            try:
+                context = await browser.new_context(user_agent=DEFAULT_HEADERS["User-Agent"])
+                page = await context.new_page()
+                await page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                try:
+                    await page.wait_for_selector("a[href*='/jobs/']", timeout=10000)
+                except Exception:
+                    await page.wait_for_timeout(2000)
+                return await page.content()
+            finally:
+                await browser.close()
+    except Exception as exc:
+        Actor.log.warning(f"Playwright listing render failed ({exc}); falling back to HTTP fetch.")
+        return await _fetch_text(client, url)
+
+
 async def _scrape_agency(
     client: httpx.AsyncClient,
     semaphore: asyncio.Semaphore,
     agency_raw: str,
     *,
+    proxy_url: str | None,
     keyword: str,
     job_type: str,
     sort: str,
@@ -68,7 +108,7 @@ async def _scrape_agency(
             page=page,
         )
         Actor.log.info(f"[{agency_slug}] Fetching search page {page}: {search_url}")
-        listing_html = await _fetch_text(client, search_url)
+        listing_html = await _fetch_listing_html(client, search_url, proxy_url=proxy_url)
         page_jobs, has_next = extract_job_links_and_next_page(
             listing_html,
             agency_slug,
@@ -159,6 +199,7 @@ async def main() -> None:
                         client,
                         semaphore,
                         str(agency_raw),
+                        proxy_url=proxy_url,
                         keyword=keyword,
                         job_type=job_type,
                         sort=sort,
